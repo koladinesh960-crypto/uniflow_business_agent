@@ -1,0 +1,35 @@
+[
+  {
+    "name": "Acme Technologies",
+    "company": "Acme Technologies",
+    "contactEmail": "sarah@acmetech.com",
+    "source": "Website",
+    "engagementScore": 8,
+    "budget": 120000,
+    "timeline": "60 days",
+    "status": "New",
+    "notes": "Interested in integrated CRM + project management bundle."
+  },
+  {
+    "name": "Greenfield Retail",
+    "company": "Greenfield Retail",
+    "contactEmail": "jack@greenfield.com",
+    "source": "Referral",
+    "engagementScore": 7,
+    "budget": 85000,
+    "timeline": "45 days",
+    "status": "Contacted",
+    "notes": "Needs approval process automation and invoice follow-up."
+  },
+  {
+    "name": "Horizon Builders",
+    "company": "Horizon Builders",
+    "contactEmail": "maya@horizonbuilders.com",
+    "source": "Event",
+    "engagementScore": 6,
+    "budget": 60000,
+    "timeline": "90 days",
+    "status": "Qualified",
+    "notes": "Construction vertical; wants HRMS and project risk analysis."
+  }
+]

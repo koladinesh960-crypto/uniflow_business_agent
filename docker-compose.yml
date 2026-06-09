@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: uniflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: uniflow
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - uniflow_pgdata:/var/lib/postgresql/data
+
+volumes:
+  uniflow_pgdata:
+    driver: local

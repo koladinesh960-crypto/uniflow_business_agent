@@ -1,0 +1,159 @@
+// ============================================
+// Prisma Schema – UniFlow Business Automation Agent
+// Models: User, Lead, Candidate, Project, Task, Invoice, AuditLog, EmailDraft
+// SQLite version (no enums – uses String with defaults)
+// ============================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Models ─────────────────────────────────────────────
+
+/// System user with role-based access
+model User {
+  id         String   @id @default(uuid())
+  email      String   @unique
+  password   String
+  name       String
+  role       String   @default("EMPLOYEE") // ADMIN, MANAGER, EMPLOYEE
+  department String?
+  avatar     String?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  assignedLeads   Lead[]       @relation("LeadAssignee")
+  managedProjects Project[]    @relation("ProjectManager")
+  assignedTasks   Task[]       @relation("TaskAssignee")
+  auditLogs       AuditLog[]
+  emailDrafts     EmailDraft[] @relation("EmailCreator")
+}
+
+/// Sales lead with AI-driven scoring
+model Lead {
+  id           String   @id @default(uuid())
+  name         String
+  company      String
+  email        String
+  phone        String   // Encrypted at application level
+  source       String   @default("OTHER") // WEBSITE, REFERRAL, LINKEDIN, COLD_CALL, CONFERENCE, OTHER
+  status       String   @default("NEW") // NEW, CONTACTED, QUALIFIED, PROPOSAL, NEGOTIATION, WON, LOST
+  score        Int      @default(0)    // AI-calculated 0-100
+  budget       Float    @default(0)
+  timeline     String?  // e.g. "Q1 2026", "< 1 month"
+  engagement   Int      @default(0)    // 1-10 engagement level
+  notes        String?
+  assignedToId String?
+  assignedTo   User?    @relation("LeadAssignee", fields: [assignedToId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+/// Job candidate with resume data and AI ranking
+model Candidate {
+  id         String   @id @default(uuid())
+  name       String
+  email      String
+  phone      String?
+  skills     String   @default("[]") // JSON array of skill strings
+  experience Int      @default(0)  // Years
+  education  String?
+  resumeUrl  String?
+  resumeText String?  // Extracted plain text from resume
+  score      Int      @default(0)  // AI match score 0-100
+  status     String   @default("NEW") // NEW, SCREENING, SHORTLISTED, INTERVIEW, OFFERED, HIRED, REJECTED
+  jobRole    String?
+  notes      String?
+  createdAt  DateTime @default(now())
+}
+
+/// Project with health monitoring and budget tracking
+model Project {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  status      String   @default("PLANNING") // PLANNING, ACTIVE, ON_HOLD, COMPLETED, CANCELLED
+  startDate   DateTime?
+  endDate     DateTime?
+  budget      Float    @default(0)
+  spent       Float    @default(0)
+  managerId   String?
+  manager     User?    @relation("ProjectManager", fields: [managerId], references: [id])
+  health      String   @default("GREEN") // GREEN, YELLOW, RED
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tasks Task[]
+}
+
+/// Individual task within a project
+model Task {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  status      String   @default("TODO") // TODO, IN_PROGRESS, IN_REVIEW, DONE
+  priority    String   @default("MEDIUM") // LOW, MEDIUM, HIGH, CRITICAL
+  dueDate     DateTime?
+  assigneeId  String?
+  assignee    User?    @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+/// Client invoice with payment tracking
+model Invoice {
+  id               String   @id @default(uuid())
+  invoiceNumber    String   @unique
+  clientName       String
+  clientEmail      String
+  amount           Float
+  paidAmount       Float    @default(0)
+  dueDate          DateTime
+  status           String   @default("DRAFT") // DRAFT, SENT, PAID, OVERDUE, CANCELLED
+  reminderCount    Int      @default(0)
+  lastReminderDate DateTime?
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+/// Immutable audit trail for every action
+model AuditLog {
+  id             String   @id @default(uuid())
+  userId         String?
+  user           User?    @relation(fields: [userId], references: [id])
+  userRole       String?
+  action         String   // e.g. "LEAD_SCORED", "RESUME_SCREENED"
+  module         String   // CRM, HRMS, PMS, FINANCE, AUTH, SYSTEM
+  details        String?  // JSON stringified details
+  aiGenerated    Boolean  @default(false)
+  explainability String?  // Why the AI made this decision
+  ipAddress      String?
+  timestamp      DateTime @default(now())
+}
+
+/// Email drafts with scheduling support
+model EmailDraft {
+  id              String    @id @default(uuid())
+  toAddress       String
+  ccAddress       String?
+  subject         String
+  body            String
+  status          String    @default("DRAFT") // DRAFT, SCHEDULED, SENT, FAILED
+  scheduledAt     DateTime?
+  sentAt          DateTime?
+  module          String?   // Which module generated this
+  relatedId       String?   // ID of related entity (lead, candidate, invoice)
+  createdByUserId String?
+  createdBy       User?     @relation("EmailCreator", fields: [createdByUserId], references: [id])
+  createdAt       DateTime  @default(now())
+}

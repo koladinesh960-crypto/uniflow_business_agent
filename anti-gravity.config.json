@@ -1,0 +1,120 @@
+{
+  "name": "UniFlow Business Automation Agent",
+  "version": "1.0.0",
+  "description": "One agent for Sales, HR & Projects – CRM+HRMS+PMS",
+  "platform": "anti-gravity",
+  "model": {
+    "provider": "anthropic",
+    "model": "claude-opus",
+    "apiKeyEnv": "OPUS_API_KEY",
+    "mockMode": true,
+    "temperature": 0.7,
+    "maxTokens": 4096
+  },
+  "agents": {
+    "intentClassifier": {
+      "type": "llm-agent-node",
+      "description": "Classifies natural language commands into module + action + entities",
+      "input": "user_message",
+      "output": "classified_intent",
+      "systemPrompt": "You are an intent classifier for a business automation system. Classify the user's message into one of these modules: CRM, HRMS, PMS, FINANCE, GENERAL. Extract the action and relevant entities."
+    },
+    "crmAgent": {
+      "type": "llm-agent-node",
+      "description": "Handles CRM operations: lead scoring, follow-up emails, pipeline management",
+      "capabilities": ["score_leads", "draft_followup", "list_leads", "convert_lead"]
+    },
+    "hrmsAgent": {
+      "type": "llm-agent-node",
+      "description": "Handles HRMS operations: resume parsing, candidate screening, interview scheduling",
+      "capabilities": ["parse_resume", "screen_candidates", "rank_candidates", "draft_interview_invite"]
+    },
+    "pmsAgent": {
+      "type": "llm-agent-node",
+      "description": "Handles PMS operations: project health analysis, risk detection, report generation",
+      "capabilities": ["analyze_health", "detect_delays", "generate_report", "draft_status_email"]
+    },
+    "financeAgent": {
+      "type": "llm-agent-node",
+      "description": "Handles Finance operations: overdue detection, payment follow-ups, reminders",
+      "capabilities": ["detect_overdue", "draft_followup", "schedule_reminder"]
+    }
+  },
+  "workflows": {
+    "leadToProject": {
+      "name": "Lead to Project",
+      "description": "Convert a qualified lead into a project with task assignments",
+      "steps": [
+        { "agent": "crmAgent", "action": "score_leads", "description": "Score and qualify the lead" },
+        { "agent": "crmAgent", "action": "convert_lead", "description": "Convert lead status to WON" },
+        { "agent": "pmsAgent", "action": "create_project", "description": "Create project for the client" },
+        { "agent": "pmsAgent", "action": "create_tasks", "description": "Create initial project tasks" }
+      ]
+    },
+    "resumeScreening": {
+      "name": "Resume Screening Pipeline",
+      "description": "Upload, parse, score, rank, and invite candidates",
+      "steps": [
+        { "agent": "hrmsAgent", "action": "parse_resume", "description": "Parse uploaded resume files" },
+        { "agent": "hrmsAgent", "action": "screen_candidates", "description": "Score candidates against job description" },
+        { "agent": "hrmsAgent", "action": "rank_candidates", "description": "Rank candidates by match score" },
+        { "agent": "hrmsAgent", "action": "draft_interview_invite", "description": "Draft interview invitation for top candidates" }
+      ]
+    },
+    "projectHealth": {
+      "name": "Project Health Monitor",
+      "description": "Analyze project health and generate alerts",
+      "steps": [
+        { "agent": "pmsAgent", "action": "analyze_health", "description": "Analyze timeline, budget, and task metrics" },
+        { "agent": "pmsAgent", "action": "detect_delays", "description": "Flag delayed tasks with severity" },
+        { "agent": "pmsAgent", "action": "generate_report", "description": "Generate health report" },
+        { "agent": "pmsAgent", "action": "draft_status_email", "description": "Draft email to stakeholders" }
+      ]
+    },
+    "invoiceFollowup": {
+      "name": "Invoice Follow-up",
+      "description": "Detect overdue invoices and send payment reminders",
+      "steps": [
+        { "agent": "financeAgent", "action": "detect_overdue", "description": "Identify overdue invoices" },
+        { "agent": "financeAgent", "action": "draft_followup", "description": "Draft payment reminder email" },
+        { "agent": "financeAgent", "action": "schedule_reminder", "description": "Schedule future reminders" }
+      ]
+    },
+    "fullOnboarding": {
+      "name": "Full Client Onboarding",
+      "description": "End-to-end: Lead → Project → Hire → Assign → Track → Invoice",
+      "steps": [
+        { "agent": "crmAgent", "action": "score_leads" },
+        { "agent": "crmAgent", "action": "convert_lead" },
+        { "agent": "pmsAgent", "action": "create_project" },
+        { "agent": "hrmsAgent", "action": "screen_candidates" },
+        { "agent": "pmsAgent", "action": "create_tasks" },
+        { "agent": "financeAgent", "action": "create_invoice" }
+      ]
+    }
+  },
+  "realtime": {
+    "enabled": true,
+    "channels": {
+      "agentResponse": {
+        "description": "Streams AI-generated content to the frontend in real-time",
+        "type": "server-sent-events"
+      },
+      "notifications": {
+        "description": "System notifications for completed workflows and alerts",
+        "type": "polling"
+      }
+    }
+  },
+  "ui": {
+    "chatPanel": {
+      "position": "bottom-right",
+      "expandable": true,
+      "suggestions": true
+    },
+    "dashboard": {
+      "modules": ["CRM", "HRMS", "PMS", "FINANCE"],
+      "charts": ["lead-funnel", "hiring-pipeline", "project-burndown", "revenue"]
+    }
+  }
+}

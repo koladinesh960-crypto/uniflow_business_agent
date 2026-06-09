@@ -1,0 +1,28 @@
+Aarav Sharma
+aarav.sharma@gmail.com
++91 9876543001
+
+PROFESSIONAL SUMMARY
+Passionate React Developer with 3 years of experience building modern, responsive web applications. Strong foundation in JavaScript ecosystem with expertise in component-based architecture and state management.
+
+SKILLS
+React, Node.js, TypeScript, JavaScript, MongoDB, Express.js, Redux, HTML, CSS, Tailwind CSS, Git, REST APIs, Jest, Webpack, Figma
+
+EXPERIENCE
+Software Developer | WebSoft Technologies, Bangalore | Jan 2024 - Present (2 years)
+- Built and maintained 5+ React applications serving 10,000+ daily users
+- Implemented responsive designs using Tailwind CSS, improving mobile engagement by 35%
+- Developed RESTful APIs with Node.js/Express backend
+- Led migration from class components to React Hooks, reducing bundle size by 20%
+
+Junior Developer | CodeCraft Solutions, Pune | Jun 2022 - Dec 2023 (1.5 years)
+- Developed UI components using React and Material UI
+- Collaborated with UX team to implement pixel-perfect designs
+- Wrote unit tests using Jest and React Testing Library
+
+EDUCATION
+B.Tech Computer Science - Indian Institute of Technology (IIT) Delhi | 2018-2022 | CGPA: 8.2
+
+CERTIFICATIONS
+- AWS Certified Cloud Practitioner
+- Meta Front-End Developer Professional Certificate

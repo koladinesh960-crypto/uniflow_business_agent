@@ -1,0 +1,34 @@
+Diya Patel
+diya.patel@outlook.com
++91 9876543002
+
+PROFESSIONAL SUMMARY
+Full Stack Developer with 5 years of experience in designing and developing scalable web applications. Expert in React, Python, and cloud technologies with a strong focus on performance optimization and clean architecture.
+
+SKILLS
+React, Python, Django, Flask, AWS, PostgreSQL, Docker, Kubernetes, TypeScript, Node.js, GraphQL, Redis, CI/CD, Jenkins, Terraform, MongoDB, Linux, Git, Agile, Microservices
+
+EXPERIENCE
+Senior Full Stack Developer | TechNova Solutions, Hyderabad | Mar 2023 - Present (3 years)
+- Architected microservices-based e-commerce platform handling 1M+ monthly transactions
+- Built real-time data pipelines using Python and AWS Lambda
+- Managed PostgreSQL databases with complex query optimization
+- Implemented CI/CD pipelines using Jenkins and Docker
+
+Full Stack Developer | InnovateTech, Mumbai | Jul 2021 - Feb 2023 (1.5 years)
+- Developed React/Next.js frontend with server-side rendering
+- Built REST and GraphQL APIs using Django and Flask
+- Deployed applications on AWS ECS with auto-scaling
+
+Junior Developer | StartupHub, Bangalore | Jun 2020 - Jun 2021 (1 year)
+- Built CRUD applications using React and Express
+- Managed MongoDB databases and implemented caching with Redis
+
+EDUCATION
+M.Tech Software Engineering - National Institute of Technology (NIT) Tiruchirappalli | 2018-2020 | CGPA: 9.1
+B.Tech Information Technology - Anna University | 2014-2018 | CGPA: 8.5
+
+CERTIFICATIONS
+- AWS Solutions Architect Associate
+- Google Cloud Professional Developer
+- Certified Kubernetes Administrator (CKA)

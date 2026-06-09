@@ -1,0 +1,24 @@
+Rahul Verma
+rahul.v@gmail.com
++91 9876543003
+
+PROFESSIONAL SUMMARY
+Enthusiastic Junior Developer with 1 year of experience in web development. Eager to learn and grow in a collaborative environment. Basic knowledge of modern frontend frameworks.
+
+SKILLS
+JavaScript, HTML, CSS, React, Bootstrap, Git, Basic Node.js
+
+EXPERIENCE
+Web Developer Intern | DigitalFirst Agency, Pune | Jun 2025 - Present (1 year)
+- Built responsive landing pages using HTML, CSS, and JavaScript
+- Assisted in developing React components for client projects
+- Fixed UI bugs and improved page load performance
+- Participated in daily stand-ups and sprint planning
+
+EDUCATION
+B.Tech Information Technology - Vellore Institute of Technology (VIT) | 2021-2025 | CGPA: 7.4
+
+PROJECTS
+- Personal Portfolio Website (React, CSS)
+- Todo Application (JavaScript, LocalStorage)
+- Weather Dashboard (React, OpenWeatherMap API)

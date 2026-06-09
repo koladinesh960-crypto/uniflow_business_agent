@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Environment
+.env
+backend/.env
+
+# Database
+backend/prisma/dev.db
+backend/prisma/dev.db-journal
+
+# Build output
+frontend/.next/
+frontend/out/
+
+# Uploads
+backend/uploads/
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "UniCRM Implementation",
+    "client": "Acme Technologies",
+    "status": "In Progress",
+    "startDate": "2026-05-10T00:00:00.000Z",
+    "endDate": "2026-08-20T00:00:00.000Z",
+    "budget": 125000,
+    "spent": 47000,
+    "riskLevel": "Medium"
+  },
+  {
+    "name": "Retail HRMS Rollout",
+    "client": "Greenfield Retail",
+    "status": "Delayed",
+    "startDate": "2026-04-15T00:00:00.000Z",
+    "endDate": "2026-07-01T00:00:00.000Z",
+    "budget": 95000,
+    "spent": 82000,
+    "riskLevel": "High"
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "client": "Acme Technologies",
+    "amount": 32000,
+    "dueDate": "2026-05-20T00:00:00.000Z",
+    "status": "Overdue",
+    "lastReminder": "2026-06-01T00:00:00.000Z"
+  },
+  {
+    "client": "Greenfield Retail",
+    "amount": 22000,
+    "dueDate": "2026-06-15T00:00:00.000Z",
+    "status": "Pending",
+    "lastReminder": null
+  }
+]
