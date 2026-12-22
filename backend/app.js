@@ -69,10 +69,10 @@ app.use((err, req, res, next) => {
 });
 
 // ─── Start Server ───────────────────────────────────────
-app.listen(PORT, () => {
-  logger.info(`🚀 UniFlow Backend running on http://localhost:${PORT}`);
-  logger.info(`📋 Environment: ${process.env.NODE_ENV || 'development'}`);
-  logger.info(`🤖 AI Mode: ${process.env.OPUS_API_KEY ? 'LIVE (Opus)' : 'MOCK (Demo)'}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    logger.info(`UniFlow API listening on port ${PORT} (rule-based commands)`);
+  });
+}
 
 module.exports = app;

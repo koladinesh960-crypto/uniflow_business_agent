@@ -56,7 +56,7 @@ export default function CRMPage() {
           <h1 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
             <TrendingUp className="w-7 h-7 text-brand-400" /> Sales Copilot
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">AI-powered lead management and scoring</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Lead management and rule-based scoring</p>
         </div>
       </div>
 

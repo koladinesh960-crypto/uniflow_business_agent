@@ -1,18 +1,7 @@
 /**
- * ============================================
- * AI Service – Core NLP & Intelligence Engine
- * ============================================
- * Provides intent classification, content generation, and AI-powered analysis.
- * Supports two modes:
- *   MOCK MODE (default): Pre-computed intelligent responses for demo
- *   LIVE MODE: Calls Claude Opus API when OPUS_API_KEY is set
- *
- * All AI decisions include explainability fields for audit compliance.
+ * Deterministic intent routing and email templates. No remote model is called.
  */
-
 const logger = require('../utils/logger');
-
-const IS_LIVE = !!process.env.OPUS_API_KEY;
 
 // ─── Intent Classification ─────────────────────────────
 
@@ -385,6 +374,5 @@ function getHelpResponse() {
 module.exports = {
   classifyIntent,
   draftEmail,
-  getHelpResponse,
-  IS_LIVE
+  getHelpResponse
 };

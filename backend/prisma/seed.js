@@ -9,9 +9,20 @@
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 
-const prisma = new PrismaClient();
+require('dotenv').config({ path: require('node:path').resolve(__dirname, '../../.env') });
+const { scoreLeadMultiParam } = require('../services/leadScorer');
+const { encryptField } = require('../middleware/encryption');
+const db = new PrismaClient();
 
-async function main() {
+async function seed(prisma) {
+  // Seed only a fresh demo. Never erase existing records or insert duplicates.
+  const models = ['user', 'lead', 'candidate', 'project', 'task', 'invoice', 'auditLog', 'emailDraft'];
+  for (const model of models) {
+    if (await prisma[model].findFirst({ select: { id: true } })) {
+      console.log('Database already contains records. Skipping sample data.');
+      return;
+    }
+  }
   console.log('🌱 Seeding UniFlow database...\n');
 
   // ─── Users ─────────────────────────────────────────────
@@ -33,30 +44,32 @@ async function main() {
   // ─── Leads ─────────────────────────────────────────────
   console.log('📊 Creating leads...');
   const leadsData = [
-    { name: 'Amit Mehta', company: 'Infosys Ltd', email: 'amit.mehta@infosys.com', phone: '9876543210', source: 'REFERRAL', status: 'QUALIFIED', score: 88, budget: 2500000, timeline: '< 1 month', engagement: 9, notes: 'Interested in cloud migration services', assignedToId: users[1].id },
-    { name: 'Sara Johnson', company: 'GlobalTech Inc', email: 'sara.j@globaltech.com', phone: '9123456789', source: 'LINKEDIN', status: 'PROPOSAL', score: 82, budget: 1800000, timeline: 'Q2 2026', engagement: 8, notes: 'CTO wants a demo next week', assignedToId: users[1].id },
-    { name: 'Rohan Gupta', company: 'TCS Digital', email: 'rohan.g@tcs.com', phone: '9988776655', source: 'CONFERENCE', status: 'NEGOTIATION', score: 91, budget: 5000000, timeline: 'Immediate', engagement: 10, notes: 'Enterprise deal, needs custom integration', assignedToId: users[1].id },
-    { name: 'Priti Singhania', company: 'Wipro Solutions', email: 'priti.s@wipro.com', phone: '9876501234', source: 'WEBSITE', status: 'CONTACTED', score: 65, budget: 750000, timeline: '3 months', engagement: 6, notes: 'Initial contact via website form' },
-    { name: 'David Chen', company: 'Accenture Asia', email: 'david.c@accenture.com', phone: '9876512345', source: 'REFERRAL', status: 'QUALIFIED', score: 79, budget: 1200000, timeline: 'Q3 2026', engagement: 7, notes: 'Referred by Rohan Gupta' },
-    { name: 'Kavitha Raman', company: 'HCL Technologies', email: 'kavitha.r@hcl.com', phone: '9765432100', source: 'LINKEDIN', status: 'NEW', score: 45, budget: 300000, timeline: '6 months', engagement: 3, notes: 'Connected on LinkedIn, initial interest' },
-    { name: 'Michael Brown', company: 'Cognizant', email: 'michael.b@cognizant.com', phone: '9654321098', source: 'COLD_CALL', status: 'CONTACTED', score: 38, budget: 150000, timeline: '1 year', engagement: 2, notes: 'Left voicemail, awaiting callback' },
-    { name: 'Neha Agarwal', company: 'Tech Mahindra', email: 'neha.a@techmahindra.com', phone: '9543210987', source: 'CONFERENCE', status: 'WON', score: 95, budget: 3500000, timeline: 'Immediate', engagement: 10, notes: 'Contract signed! Starting next week' },
-    { name: 'Ravi Krishnan', company: 'Mindtree Ltd', email: 'ravi.k@mindtree.com', phone: '9432109876', source: 'WEBSITE', status: 'NEW', score: 52, budget: 500000, timeline: '3 months', engagement: 4, notes: 'Filled inquiry form for data analytics' },
-    { name: 'Sunita Joshi', company: 'Persistent Systems', email: 'sunita.j@persistent.com', phone: '9321098765', source: 'REFERRAL', status: 'QUALIFIED', score: 76, budget: 900000, timeline: 'Q1 2026', engagement: 7, notes: 'Strong referral from existing client' },
-    { name: 'James Wilson', company: 'Deloitte Digital', email: 'james.w@deloitte.com', phone: '9210987654', source: 'LINKEDIN', status: 'PROPOSAL', score: 84, budget: 2000000, timeline: '< 1 month', engagement: 8, notes: 'VP of Engineering wants proposal ASAP' },
-    { name: 'Anjali Nair', company: 'Freshworks', email: 'anjali.n@freshworks.com', phone: '9109876543', source: 'CONFERENCE', status: 'CONTACTED', score: 61, budget: 600000, timeline: '3 months', engagement: 5, notes: 'Met at SaaSBooMi conference' },
-    { name: 'Deepak Sharma', company: 'Zoho Corporation', email: 'deepak.s@zoho.com', phone: '9012345678', source: 'OTHER', status: 'NEW', score: 33, budget: 100000, timeline: '1 year', engagement: 2, notes: 'Exploratory discussion' },
-    { name: 'Maria Garcia', company: 'Capgemini India', email: 'maria.g@capgemini.com', phone: '8901234567', source: 'REFERRAL', status: 'NEGOTIATION', score: 87, budget: 1500000, timeline: 'Immediate', engagement: 9, notes: 'Final pricing negotiation underway' },
-    { name: 'Vikash Tiwari', company: 'Reliance Jio', email: 'vikash.t@jio.com', phone: '8765432109', source: 'COLD_CALL', status: 'LOST', score: 25, budget: 200000, timeline: 'Not interested', engagement: 1, notes: 'Budget constraints, maybe next FY' },
-    { name: 'Pooja Bansal', company: 'Flipkart', email: 'pooja.b@flipkart.com', phone: '8654321098', source: 'WEBSITE', status: 'QUALIFIED', score: 73, budget: 1100000, timeline: 'Q2 2026', engagement: 7, notes: 'E-commerce platform optimization project' },
-    { name: 'Arjun Menon', company: 'PhonePe', email: 'arjun.m@phonepe.com', phone: '8543210987', source: 'LINKEDIN', status: 'NEW', score: 55, budget: 450000, timeline: '6 months', engagement: 4, notes: 'Fintech compliance requirements' },
-    { name: 'Lakshmi Iyer', company: 'Razorpay', email: 'lakshmi.i@razorpay.com', phone: '8432109876', source: 'REFERRAL', status: 'PROPOSAL', score: 81, budget: 1600000, timeline: '< 1 month', engagement: 8, notes: 'Payment gateway integration project' },
-    { name: 'Karthik Raja', company: 'Swiggy', email: 'karthik.r@swiggy.com', phone: '8321098765', source: 'CONFERENCE', status: 'CONTACTED', score: 58, budget: 700000, timeline: '3 months', engagement: 5, notes: 'Logistics optimization AI solution' },
-    { name: 'Nisha Kapoor', company: 'Byju\'s', email: 'nisha.k@byjus.com', phone: '8210987654', source: 'WEBSITE', status: 'NEW', score: 42, budget: 350000, timeline: '6 months', engagement: 3, notes: 'EdTech platform analytics dashboard' }
+    { name: 'Amit Mehta', company: 'Infosys Ltd', email: 'amit.mehta@infosys.com', phone: '9876543210', source: 'REFERRAL', status: 'QUALIFIED', budget: 2500000, timeline: '< 1 month', engagement: 9, notes: 'Interested in cloud migration services', assignedToId: users[1].id },
+    { name: 'Sara Johnson', company: 'GlobalTech Inc', email: 'sara.j@globaltech.com', phone: '9123456789', source: 'LINKEDIN', status: 'PROPOSAL', budget: 1800000, timeline: 'Q2 2026', engagement: 8, notes: 'CTO wants a demo next week', assignedToId: users[1].id },
+    { name: 'Rohan Gupta', company: 'TCS Digital', email: 'rohan.g@tcs.com', phone: '9988776655', source: 'CONFERENCE', status: 'NEGOTIATION', budget: 5000000, timeline: 'Immediate', engagement: 10, notes: 'Enterprise deal, needs custom integration', assignedToId: users[1].id },
+    { name: 'Priti Singhania', company: 'Wipro Solutions', email: 'priti.s@wipro.com', phone: '9876501234', source: 'WEBSITE', status: 'CONTACTED', budget: 750000, timeline: '3 months', engagement: 6, notes: 'Initial contact via website form' },
+    { name: 'David Chen', company: 'Accenture Asia', email: 'david.c@accenture.com', phone: '9876512345', source: 'REFERRAL', status: 'QUALIFIED', budget: 1200000, timeline: 'Q3 2026', engagement: 7, notes: 'Referred by Rohan Gupta' },
+    { name: 'Kavitha Raman', company: 'HCL Technologies', email: 'kavitha.r@hcl.com', phone: '9765432100', source: 'LINKEDIN', status: 'NEW', budget: 300000, timeline: '6 months', engagement: 3, notes: 'Connected on LinkedIn, initial interest' },
+    { name: 'Michael Brown', company: 'Cognizant', email: 'michael.b@cognizant.com', phone: '9654321098', source: 'COLD_CALL', status: 'CONTACTED', budget: 150000, timeline: '1 year', engagement: 2, notes: 'Left voicemail, awaiting callback' },
+    { name: 'Neha Agarwal', company: 'Tech Mahindra', email: 'neha.a@techmahindra.com', phone: '9543210987', source: 'CONFERENCE', status: 'WON', budget: 3500000, timeline: 'Immediate', engagement: 10, notes: 'Contract signed! Starting next week' },
+    { name: 'Ravi Krishnan', company: 'Mindtree Ltd', email: 'ravi.k@mindtree.com', phone: '9432109876', source: 'WEBSITE', status: 'NEW', budget: 500000, timeline: '3 months', engagement: 4, notes: 'Filled inquiry form for data analytics' },
+    { name: 'Sunita Joshi', company: 'Persistent Systems', email: 'sunita.j@persistent.com', phone: '9321098765', source: 'REFERRAL', status: 'QUALIFIED', budget: 900000, timeline: 'Q1 2026', engagement: 7, notes: 'Strong referral from existing client' },
+    { name: 'James Wilson', company: 'Deloitte Digital', email: 'james.w@deloitte.com', phone: '9210987654', source: 'LINKEDIN', status: 'PROPOSAL', budget: 2000000, timeline: '< 1 month', engagement: 8, notes: 'VP of Engineering wants proposal ASAP' },
+    { name: 'Anjali Nair', company: 'Freshworks', email: 'anjali.n@freshworks.com', phone: '9109876543', source: 'CONFERENCE', status: 'CONTACTED', budget: 600000, timeline: '3 months', engagement: 5, notes: 'Met at SaaSBooMi conference' },
+    { name: 'Deepak Sharma', company: 'Zoho Corporation', email: 'deepak.s@zoho.com', phone: '9012345678', source: 'OTHER', status: 'NEW', budget: 100000, timeline: '1 year', engagement: 2, notes: 'Exploratory discussion' },
+    { name: 'Maria Garcia', company: 'Capgemini India', email: 'maria.g@capgemini.com', phone: '8901234567', source: 'REFERRAL', status: 'NEGOTIATION', budget: 1500000, timeline: 'Immediate', engagement: 9, notes: 'Final pricing negotiation underway' },
+    { name: 'Vikash Tiwari', company: 'Reliance Jio', email: 'vikash.t@jio.com', phone: '8765432109', source: 'COLD_CALL', status: 'LOST', budget: 200000, timeline: 'Not interested', engagement: 1, notes: 'Budget constraints, maybe next FY' },
+    { name: 'Pooja Bansal', company: 'Flipkart', email: 'pooja.b@flipkart.com', phone: '8654321098', source: 'WEBSITE', status: 'QUALIFIED', budget: 1100000, timeline: 'Q2 2026', engagement: 7, notes: 'E-commerce platform optimization project' },
+    { name: 'Arjun Menon', company: 'PhonePe', email: 'arjun.m@phonepe.com', phone: '8543210987', source: 'LINKEDIN', status: 'NEW', budget: 450000, timeline: '6 months', engagement: 4, notes: 'Fintech compliance requirements' },
+    { name: 'Lakshmi Iyer', company: 'Razorpay', email: 'lakshmi.i@razorpay.com', phone: '8432109876', source: 'REFERRAL', status: 'PROPOSAL', budget: 1600000, timeline: '< 1 month', engagement: 8, notes: 'Payment gateway integration project' },
+    { name: 'Karthik Raja', company: 'Swiggy', email: 'karthik.r@swiggy.com', phone: '8321098765', source: 'CONFERENCE', status: 'CONTACTED', budget: 700000, timeline: '3 months', engagement: 5, notes: 'Logistics optimization AI solution' },
+    { name: 'Nisha Kapoor', company: 'Byju\'s', email: 'nisha.k@byjus.com', phone: '8210987654', source: 'WEBSITE', status: 'NEW', budget: 350000, timeline: '6 months', engagement: 3, notes: 'EdTech platform analytics dashboard' }
   ];
 
   for (const lead of leadsData) {
-    await prisma.lead.create({ data: lead });
+    await prisma.lead.create({ data: {
+      ...lead, score: scoreLeadMultiParam(lead).totalScore, phone: encryptField(lead.phone)
+    } });
   }
   console.log(`  ✅ ${leadsData.length} leads created`);
 
@@ -152,7 +165,7 @@ async function main() {
   console.log('📜 Creating sample audit logs...');
   const auditData = [
     { userId: users[0].id, userRole: 'ADMIN', action: 'SYSTEM_INITIALIZED', module: 'SYSTEM', details: '{"message":"UniFlow system initialized"}', aiGenerated: false },
-    { userId: users[1].id, userRole: 'MANAGER', action: 'LEAD_SCORED', module: 'CRM', details: '{"leadName":"Rohan Gupta","score":91}', aiGenerated: true, explainability: 'Lead scored 91/100: Referral source (25), High engagement 10/10 (25), Budget ₹50L+ (25), Immediate timeline (25)' },
+    { userId: users[1].id, userRole: 'MANAGER', action: 'LEAD_SCORED', module: 'CRM', details: '{"leadName":"Rohan Gupta","score":91}', aiGenerated: true, explainability: 'Example of an earlier lead evaluation.' },
     { userId: users[2].id, userRole: 'MANAGER', action: 'RESUMES_SCREENED', module: 'HRMS', details: '{"jobRole":"React Developer","count":8}', aiGenerated: true, explainability: 'Screened 8 candidates for React Developer. Top: Diya Patel (89/100)' },
     { userId: users[0].id, userRole: 'ADMIN', action: 'PROJECT_HEALTH_ANALYZED', module: 'PMS', details: '{"project":"CRM Integration","health":"RED"}', aiGenerated: true, explainability: 'Budget overrun and timeline delay detected' }
   ];
@@ -169,6 +182,6 @@ async function main() {
   console.log('  Employee: emp1@uniflow.com     / employee123');
 }
 
-main()
-  .catch((e) => { console.error('Seeding failed:', e); process.exit(1); })
-  .finally(async () => { await prisma.$disconnect(); });
+db.$transaction(seed, { timeout: 60000 })
+  .catch((e) => { console.error('Seeding failed:', e); process.exitCode = 1; })
+  .finally(async () => { await db.$disconnect(); });
