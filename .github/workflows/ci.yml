@@ -1,0 +1,35 @@
+name: UniFlow CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Test scoring rules
+        run: npm test
+      - name: Install locked dependencies
+        run: npm run install:all
+      - name: Prepare a fresh SQLite demo
+        run: npm run setup
+      - name: Exercise the API
+        run: npm run test:api
+      - name: Build the Next.js application
+        run: npm run build
