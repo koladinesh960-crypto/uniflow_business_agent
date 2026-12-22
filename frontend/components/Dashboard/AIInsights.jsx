@@ -19,7 +19,7 @@ export default function AIInsights({ insights }) {
       icon: Shield,
       color: insights?.taskCompletionRate >= 60 ? 'text-emerald-400' : 'text-amber-400',
       bg: insights?.taskCompletionRate >= 60 ? 'bg-emerald-500/10' : 'bg-amber-500/10',
-      desc: `${insights?.taskCompletionRate ?? 0}% tasks completed`
+      desc: `Share of all tasks finished`
     },
     {
       title: 'Project Risk Alerts',
@@ -27,7 +27,7 @@ export default function AIInsights({ insights }) {
       icon: AlertTriangle,
       color: (insights?.atRiskProjects ?? 0) > 0 ? 'text-red-400' : 'text-emerald-400',
       bg: (insights?.atRiskProjects ?? 0) > 0 ? 'bg-red-500/10' : 'bg-emerald-500/10',
-      desc: (insights?.atRiskProjects ?? 0) > 0 ? `${insights.atRiskProjects} project(s) at risk` : 'All projects healthy'
+      desc: (insights?.atRiskProjects ?? 0) > 0 ? `${insights.atRiskProjects} of ${insights.totalProjects} projects` : 'All projects healthy'
     }
   ];
 
@@ -35,7 +35,7 @@ export default function AIInsights({ insights }) {
     <div className="glass-card p-6">
       <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
         <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" />
-        AI Insights
+        Performance overview
       </h3>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {cards.map((card, i) => {

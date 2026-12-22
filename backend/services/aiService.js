@@ -15,13 +15,18 @@ function classifyIntent(message) {
 
   // CRM / Lead patterns
   if (matchesAny(msg, ['lead', 'leads', 'sales', 'prospect', 'pipeline', 'deal', 'client conversion'])) {
+    // A request to see high-scoring leads is read-only, even when it includes “score”.
+    if (matchesAny(msg, ['show', 'list', 'display', 'get ', 'find', 'search', 'view']) &&
+        !matchesAny(msg, ['email', 'follow-up', 'draft'])) {
+      return intent('CRM', 'LIST_LEADS', extractEntities(msg), 0.9);
+    }
     if (matchesAny(msg, ['score', 'scoring', 'rank', 'evaluate', 'assess'])) {
       return intent('CRM', 'SCORE_LEAD', extractEntities(msg), 0.9);
     }
     if (matchesAny(msg, ['follow-up', 'followup', 'follow up', 'email', 'draft', 'write', 'compose'])) {
       return intent('CRM', 'DRAFT_FOLLOWUP', extractEntities(msg), 0.85);
     }
-    if (matchesAny(msg, ['show', 'list', 'display', 'get', 'find', 'search', 'view', 'high-scoring', 'qualified'])) {
+    if (matchesAny(msg, ['qualified'])) {
       return intent('CRM', 'LIST_LEADS', extractEntities(msg), 0.9);
     }
     if (matchesAny(msg, ['create', 'add', 'new', 'register'])) {
@@ -296,7 +301,7 @@ function extractEntities(msg) {
   // Extract score thresholds
   const scoreMatch = msg.match(/(?:score|scoring)\s*(?:above|over|>|>=)\s*(\d+)/);
   if (scoreMatch) entities.minScore = parseInt(scoreMatch[1]);
-  if (msg.includes('high-scoring') || msg.includes('high scoring') || msg.includes('top')) entities.minScore = 70;
+  else if (msg.includes('high-scoring') || msg.includes('high scoring')) entities.minScore = 80;
 
   // Extract names / identifiers
   const forMatch = msg.match(/(?:for|client|company|named?)\s+([A-Z][a-zA-Z\s]+?)(?:\s+and|\s*$|\.|\,)/);

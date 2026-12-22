@@ -54,11 +54,12 @@ test('a demo user can open the dashboard and list ranked leads', async () => {
   assert.equal(dashboard.status, 200);
   assert.ok((await dashboard.json()).summary.totalLeads > 0);
 
-  const command = await post('/agent/command', { message: 'Show leads' }, token);
+  const command = await post('/agent/command', { message: 'Show me high-scoring leads' }, token);
   assert.equal(command.status, 200);
   const { result, intent } = await command.json();
   assert.equal(intent.action, 'LIST_LEADS');
   assert.ok(result.data.length > 0);
   const scores = result.data.map(lead => lead.score);
+  assert.ok(scores.every(score => score >= 80));
   assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
 });
