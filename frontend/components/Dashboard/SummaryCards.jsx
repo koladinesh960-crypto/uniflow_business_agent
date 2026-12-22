@@ -5,7 +5,7 @@ import clsx from 'clsx';
 
 const CARD_CONFIGS = [
   { key: 'leadsToday', label: 'Leads Today', icon: TrendingUp, color: 'from-blue-500 to-indigo-600', shadow: 'shadow-blue-500/20' },
-  { key: 'openPositions', label: 'Open Positions', icon: Users, color: 'from-emerald-500 to-teal-600', shadow: 'shadow-emerald-500/20' },
+  { key: 'openPositions', label: 'Active Candidates', icon: Users, color: 'from-emerald-500 to-teal-600', shadow: 'shadow-emerald-500/20' },
   { key: 'activeProjects', label: 'Active Projects', icon: FolderKanban, color: 'from-purple-500 to-violet-600', shadow: 'shadow-purple-500/20' },
   { key: 'overdueInvoices', label: 'Overdue Invoices', icon: AlertTriangle, color: 'from-orange-500 to-red-600', shadow: 'shadow-orange-500/20' },
 ];

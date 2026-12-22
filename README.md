@@ -1,205 +1,75 @@
-# 🚀 UniFlow Business Automation Agent
+# UniFlow Business Agent
 
-> **One agent for Sales, HR & Projects – CRM+HRMS+PMS**
+UniFlow is a student project for managing sales leads, candidates, project tasks and invoices. It combines a Next.js dashboard with an Express API and a Prisma database. The command bar uses keyword matching, scoring rules and email templates. No model key is required.
 
-[![Contest](https://img.shields.io/badge/Contest-Indian_Servers_2026-blue)](https://indianservers.com)
-[![Stack](https://img.shields.io/badge/Stack-Next.js_+_Express_+_PostgreSQL-green)](.)
-[![AI](https://img.shields.io/badge/AI-Claude_Opus_via_Anti--Gravity-purple)](.)
-[![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
+**[Try the lead scoring demo](https://koladinesh960-crypto.github.io/dinesh_portfilo/uniflow.html)** · [Architecture](ARCHITECTURE.md) · [Automated checks](.github/workflows/ci.yml) · [Demo walkthrough](video-script.md)
 
----
+## Why did this lead score 82?
 
-## 📋 Overview
+A team needs to decide which customer to call first. UniFlow assigns up to 25 points to each factor, then returns a breakdown with the total.
 
-UniFlow is a **production-ready AI business automation agent** that unifies CRM (Sales Copilot), HRMS (Recruitment Assistant), PMS (Project Risk Agent), and Finance (Invoice Follow-up) into a single intelligent platform. Users interact with natural language commands to automate multi-step business workflows.
+| Factor | Sample input | Points |
+| --- | --- | ---: |
+| Source | LinkedIn | 20 |
+| Engagement | 8 out of 10 | 20 |
+| Budget | ₹5,00,000 | 20 |
+| Timeline | 1 month | 22 |
+| **Total** | **Hot lead** | **82 / 100** |
 
-Built for the **AI Model Development Contest 2026 – Indian Servers Pvt. Ltd.**
+Changing only the source to a cold call drops the score to 72. The recommendation changes from immediate follow-up to a call within 48 hours. Try this in the browser demo or run the [sample](demo/example.js) locally.
 
----
+## Quick start
 
-## ✨ Key Features
+Use Git and Node.js 24 with npm. Run these commands from a terminal.
 
-| Module | Capabilities |
-|--------|-------------|
-| 🤖 **AI Agent** | Natural language command interface, intent classification, cross-module workflows |
-| 📊 **CRM** | Lead scoring (multi-parameter), follow-up email drafting, sales pipeline visualization |
-| 👥 **HRMS** | Resume parsing (PDF/DOCX), AI candidate ranking, interview email automation |
-| 📋 **PMS** | Project health analysis, risk detection, burndown charts, report generation |
-| 💰 **Finance** | Overdue invoice detection, payment follow-up emails, reminder scheduling |
-| 📈 **Analytics** | 4 interactive charts: Lead funnel, Hiring pipeline, Project burndown, Revenue |
-| 🔒 **Security** | JWT auth, RBAC (Admin/Manager/Employee), field encryption, full audit logging |
-| 🎨 **UI** | Dark/light mode, glassmorphism, micro-animations, responsive design |
-
----
-
-## 🛠 Tech Stack
-
-| Layer | Technology |
-|-------|------------|
-| Frontend | Next.js 14 (App Router), Tailwind CSS v3, Recharts |
-| Backend | Node.js, Express.js |
-| Database | PostgreSQL + Prisma ORM |
-| Auth | JWT (jsonwebtoken + bcryptjs) |
-| AI/LLM | Claude Opus via Anti-Gravity (mock mode for demo) |
-| File Parsing | pdf-parse, mammoth |
-| Email | Nodemailer (Ethereal test SMTP) |
-| Logging | Winston + Database audit logs |
-| Encryption | crypto-js (AES-256) |
-
----
-
-## 🚀 Quick Start
-
-### Prerequisites
-- **Node.js** 18+
-- **PostgreSQL** 15+ (or Docker)
-
-### Step 1: Clone & Configure
 ```bash
-git clone <repository-url>
-cd uniflow-agent
-cp .env.example .env
+git clone https://github.com/koladinesh960-crypto/uniflow_business_agent.git
+cd uniflow_business_agent
+npm run demo
+npm test
 ```
 
-### Step 2: Start PostgreSQL
-```bash
-# Using Docker (recommended):
-docker-compose up -d
+The example and eight unit tests use Node.js alone. To run the full application, continue in the same directory.
 
-# Or use your existing PostgreSQL and update DATABASE_URL in .env
-```
-
-### Step 3: Install Dependencies
 ```bash
 npm run install:all
-```
-
-### Step 4: Setup Database
-```bash
 npm run setup
-```
-
-### Step 5: Run
-```bash
+npm run test:api
 npm run dev
 ```
 
-- **Frontend**: http://localhost:3000
-- **Backend**: http://localhost:4000
-- **API Health**: http://localhost:4000/api/health
+1. Open [localhost:3000](http://localhost:3000) and sign in with the prefilled local demo account.
+2. Open the command bar and type **Show me high-scoring leads**. This lists leads scoring at least 80 in descending order.
+3. Open **CRM / Sales** to inspect leads. Use the score action to recalculate an individual lead.
+4. Visit the dashboard to see lead stages, active candidates and invoice totals by due month.
 
-### Demo Credentials
+The [health endpoint](http://localhost:4000/api/health) returns `status: ok` when the Express server is running. The API tests also check sign-in, dashboard access and the command flow.
 
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | admin@uniflow.com | admin123 |
-| Manager | manager1@uniflow.com | manager123 |
-| Employee | emp1@uniflow.com | employee123 |
+### Local data and configuration
 
----
+- Setup creates a root `.env` from [.env.example](.env.example) with random local keys if the file is missing. It preserves existing configuration.
+- SQLite is the default. The database lives at `backend/prisma/dev.db`. Use a disposable demo database. Setup applies the schema and seeds only an empty database. Rerunning it skips existing records.
+- For PostgreSQL, start the optional database with `docker compose up -d postgres`. Wait for it to be ready. Replace the SQLite URL in the root `.env` with the commented PostgreSQL example and run `npm run setup` again. Restart the app after switching. Each database keeps its own data.
+- The app uses demonstration accounts and sample records. Keep it local and use fictional inputs. Leave email sending disabled during demos. The public browser example runs separately without the API, login or database.
 
-## 📁 Project Structure
+## Checks and contributions
 
-```
-uniflow-agent/
-├── anti-gravity.config.json    # Anti-Gravity agent workflows
-├── .env.example                # Environment variables template
-├── docker-compose.yml          # PostgreSQL container
-├── package.json                # Root monorepo config
-│
-├── backend/
-│   ├── app.js                  # Express server entry point
-│   ├── middleware/
-│   │   ├── auth.js             # JWT authentication
-│   │   ├── rbac.js             # Role-based access control
-│   │   ├── auditLogger.js      # Audit trail logging
-│   │   └── encryption.js       # Field-level encryption
-│   ├── routes/
-│   │   ├── auth.js             # Login, register, profile
-│   │   ├── leads.js            # CRM lead management
-│   │   ├── resumes.js          # Resume upload & screening
-│   │   ├── projects.js         # Project & task management
-│   │   ├── invoices.js         # Invoice management
-│   │   ├── agent.js            # ← Core NLP command router
-│   │   ├── audit.js            # Audit log viewer
-│   │   ├── analytics.js        # Dashboard analytics
-│   │   └── email.js            # Email draft management
-│   ├── services/
-│   │   ├── aiService.js        # NLP intent classification & email drafting
-│   │   ├── leadScorer.js       # Multi-parameter lead scoring
-│   │   ├── resumeParser.js     # PDF/DOCX resume parsing
-│   │   ├── emailService.js     # Nodemailer integration
-│   │   └── projectAnalyzer.js  # Project health analysis
-│   └── prisma/
-│       ├── schema.prisma       # Database schema (8 models)
-│       └── seed.js             # Demo data seeder
-│
-├── frontend/
-│   ├── app/
-│   │   ├── layout.js           # Root layout with theme
-│   │   ├── login/page.js       # Login page
-│   │   ├── dashboard/page.js   # Main dashboard
-│   │   ├── crm/page.js         # CRM module
-│   │   ├── hr/page.js          # HR module
-│   │   ├── pms/page.js         # PMS module
-│   │   ├── finance/page.js     # Finance module
-│   │   └── admin/page.js       # Admin panel
-│   ├── components/
-│   │   ├── ChatInterface.jsx   # AI command chat widget
-│   │   ├── Sidebar.jsx         # Navigation sidebar
-│   │   ├── Charts/             # 4 Recharts visualizations
-│   │   └── Dashboard/          # Summary cards & AI insights
-│   ├── hooks/
-│   │   ├── useAuth.js          # Authentication hook
-│   │   └── useAgentCommand.js  # AI command hook
-│   └── lib/api.js              # Axios API client
-│
-├── sample-data/
-│   └── resumes/                # Sample resume files
-│
-├── ARCHITECTURE.md             # Technical architecture document
-├── video-script.md             # LinkedIn demo video script
-└── README.md                   # This file
-```
+| Command | What it checks |
+| --- | --- |
+| `npm test` | Scoring thresholds, input defaults, time ranges and the worked example |
+| `npm run test:api` | Three checks against a seeded demo database, including an authenticated dashboard and command request |
+| `npm run build` | Builds the Next.js frontend |
 
----
+The [GitHub Actions workflow](.github/workflows/ci.yml) runs these checks on pull requests to `main` and pushes to `main`. To contribute, create a branch, describe the change in a pull request and include the test results. The workflow does not deploy a public backend.
 
-## 🔑 API Endpoints
+## Where to look in the code
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| POST | `/api/auth/login` | ❌ | User login |
-| POST | `/api/auth/register` | Admin | Create user |
-| GET | `/api/auth/me` | ✅ | Current user |
-| GET | `/api/leads` | ✅ | List leads |
-| POST | `/api/leads/:id/score` | ✅ | AI score lead |
-| POST | `/api/leads/:id/followup` | ✅ | Draft follow-up |
-| POST | `/api/resumes/upload` | Manager+ | Upload resume |
-| POST | `/api/resumes/screen` | Manager+ | AI screen candidates |
-| GET | `/api/projects` | ✅ | List projects |
-| GET | `/api/projects/:id/health` | ✅ | AI health analysis |
-| GET | `/api/invoices/overdue` | ✅ | Overdue invoices |
-| **POST** | **`/api/agent/command`** | **✅** | **🤖 NLP command** |
-| GET | `/api/analytics/dashboard` | ✅ | Dashboard stats |
-| GET | `/api/audit/logs` | Admin | Audit trail |
+| Area | Entry points |
+| --- | --- |
+| Commands | [Intent matching](backend/services/aiService.js) · [Command routes](backend/routes/agent.js) |
+| Sales | [Scoring rules](backend/services/leadScorer.js) · [Lead API](backend/routes/leads.js) |
+| Reports | [Dashboard API](backend/routes/analytics.js) · [Dashboard page](frontend/app/dashboard/page.js) |
+| Database | [Model definitions](backend/prisma/schema.prisma) · [Setup](backend/prisma/setup.js) |
+| Tests | [Scoring](backend/test/leadScorer.test.cjs) · [API](backend/test/api.test.cjs) |
 
----
-
-## 🏆 Indian Servers Contest Compliance
-
-- ✅ Natural language command interface
-- ✅ Multi-module integration (CRM + HRMS + PMS + Finance)
-- ✅ Cross-module workflow (Lead → Project → Hire)
-- ✅ RBAC with 3 roles (Admin, Manager, Employee)
-- ✅ Data encryption & audit logging
-- ✅ AI explainability for all decisions
-- ✅ 4 interactive analytics charts
-- ✅ Email drafting with edit-before-send
-- ✅ Mock mode (no API keys needed for demo)
-- ✅ Anti-Gravity integration config
-
----
-
-## 📄 License
-
-MIT License – Built for the AI Model Development Contest 2026 by Indian Servers Pvt. Ltd.
+Built for the Indian Servers AI Model Development Contest 2026.

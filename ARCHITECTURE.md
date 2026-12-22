@@ -1,246 +1,47 @@
-# 🏗 UniFlow Architecture Document
+# UniFlow architecture
 
-## System Overview
+The [Next.js frontend](frontend/app) calls an [Express API](backend/app.js). Prisma provides database access. One process serves the interface on port 3000 and a second process handles requests on port 4000.
 
-UniFlow is a **monorepo full-stack AI agent** that unifies CRM, HRMS, PMS, and Finance operations under a single natural language interface. The architecture follows a clean separation between the frontend (Next.js), backend API (Express), and AI service layer.
+## What happens when someone asks for high-scoring leads?
 
-```
-┌─────────────────────────────────────────────────────┐
-│                  User (Browser)                      │
-│              http://localhost:3000                    │
-└──────────────────┬──────────────────────────────────┘
-                   │
-┌──────────────────▼──────────────────────────────────┐
-│           Next.js 14 Frontend                        │
-│  ┌──────────┐ ┌──────────┐ ┌────────┐ ┌──────────┐ │
-│  │Dashboard │ │ CRM Page │ │HR Page │ │PMS Page  │ │
-│  └──────────┘ └──────────┘ └────────┘ └──────────┘ │
-│  ┌──────────────────────────────────────────────┐   │
-│  │       ChatInterface (AI Command Bar)          │   │
-│  └──────────────────────────────────────────────┘   │
-└──────────────────┬──────────────────────────────────┘
-                   │ HTTP (Axios + JWT)
-┌──────────────────▼──────────────────────────────────┐
-│            Express Backend :4000                     │
-│  ┌──────────────────────────────────────────────┐   │
-│  │              Middleware Layer                  │   │
-│  │  [CORS] → [Helmet] → [Auth] → [RBAC] → [Audit]│  │
-│  └──────────────────────────────────────────────┘   │
-│  ┌──────────────────────────────────────────────┐   │
-│  │           /api/agent/command                   │   │
-│  │  Intent Classifier → Module Router → Execute  │   │
-│  └──────────────────────────────────────────────┘   │
-│  ┌────────┐ ┌────────┐ ┌────────┐ ┌────────────┐   │
-│  │CRM API │ │HRMS API│ │PMS API │ │Finance API │   │
-│  └────┬───┘ └────┬───┘ └────┬───┘ └─────┬──────┘   │
-│       │          │          │            │           │
-│  ┌────▼──────────▼──────────▼────────────▼──────┐   │
-│  │            Service Layer                      │   │
-│  │  [AI Service] [Lead Scorer] [Resume Parser]  │   │
-│  │  [Email Service] [Project Analyzer]          │   │
-│  └──────────────────┬───────────────────────────┘   │
-└─────────────────────┼───────────────────────────────┘
-                      │ Prisma ORM
-┌─────────────────────▼───────────────────────────────┐
-│              PostgreSQL Database                     │
-│  Users | Leads | Candidates | Projects | Tasks      │
-│  Invoices | AuditLogs | EmailDrafts                 │
-└─────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+  A["Command bar"] --> B["Express authentication"]
+  B -->|Signed in| C["Classify command"]
+  B -->|Missing token| D["Request sign-in"]
+  C -->|List leads| E["Filter and sort existing scores"]
+  C -->|Recalculate| F["Evaluate scoring rules"]
+  F --> G["Save updated scores"]
+  E --> H["Record command in audit log"]
+  G --> H
+  H --> I["Return results to the dashboard"]
 ```
 
----
+1. [ChatInterface](frontend/components/ChatInterface.jsx) submits text to `POST /api/agent/command` using the [API client](frontend/lib/api.js).
+2. The [authentication middleware](backend/middleware/auth.js) verifies the session token. The [classifier](backend/services/aiService.js) recognises keywords and extracts filters.
+3. “Show me high-scoring leads” maps to `LIST_LEADS` with a minimum score of 80. The [command route](backend/routes/agent.js) sorts stored scores in descending order. Searching leaves lead records unchanged.
+4. A separate scoring action runs [leadScorer.js](backend/services/leadScorer.js). Each result includes a numeric total, four contributions and a plain-language recommendation. A score of 80 starts the hot category, 60 starts warm and 40 starts moderate.
+5. The server records the command and returns JSON. Logs can contain command text, so use sample inputs.
 
-## Agent Logic: How NLP Commands Work
+## Service boundaries
 
-### 1. Intent Classification
+| Component | Responsibility |
+| --- | --- |
+| [Sales](backend/routes/leads.js) | Store leads, recalculate scores and prepare follow-up drafts |
+| [Recruitment](backend/routes/resumes.js) | Parse uploaded CVs and compare skills with role requirements |
+| [Projects](backend/services/projectAnalyzer.js) | Check tasks, dates and spending for signs of delay |
+| [Finance](backend/routes/invoices.js) | Track invoices and prepare reminder drafts |
+| [Analytics](backend/routes/analytics.js) | Calculate dashboard summaries and chart series. Payments are grouped by invoice due month, excluding drafts. |
+| [Email](backend/services/emailService.js) | Use a configured SMTP account or an Ethereal test account when a send is requested |
 
-When a user types a command in the ChatInterface, the flow is:
+The current command engine is rule-based. [The workflow configuration](anti-gravity.config.json) describes a proposed integration. The server does not invoke a live language model. The static portfolio demo runs only the scoring function.
 
-```
-User: "Show me high-scoring leads from the last 7 days"
-         │
-         ▼
-    POST /api/agent/command { message: "..." }
-         │
-         ▼
-    aiService.classifyIntent(message)
-         │
-    Returns: {
-      module: "CRM",
-      action: "LIST_LEADS",
-      entities: { minScore: 70, dateRange: "7_DAYS" },
-      confidence: 0.9
-    }
-         │
-         ▼
-    Route to handleCRM() → Execute Prisma query
-         │
-         ▼
-    Return structured result + audit log
-```
+## Configuration and storage
 
-### 2. Keyword + Pattern Matching
+[Setup](backend/prisma/setup.js) loads the root environment file. A SQLite file URL selects the checked-in [schema](backend/prisma/schema.prisma). A PostgreSQL URL generates a second local schema with the same models. Setup runs Prisma schema sync and client generation before [seeding](backend/prisma/seed.js). Run setup again whenever the provider changes.
 
-The intent classifier uses a multi-layer approach:
-1. **Module Detection**: Scans for module keywords (lead/sales → CRM, resume/hire → HRMS, etc.)
-2. **Action Detection**: Within each module, identifies the specific action
-3. **Entity Extraction**: Extracts dates, scores, names, roles using regex patterns
-4. **Confidence Scoring**: Higher confidence for more specific matches
+The demo seed runs in a transaction on an empty database. It creates users, leads, candidates, projects, tasks, invoices and an initial audit history. Existing records cause the seed to skip the entire import.
 
-### 3. Cross-Module Workflows
+## Local verification
 
-The `CROSS_MODULE` / `FULL_ONBOARDING` intent triggers a sequential workflow:
-
-```
-Step 1 [CRM]     → Find top qualified lead
-Step 2 [CRM]     → Convert lead to WON
-Step 3 [PMS]     → Create project for client
-Step 4 [HRMS]    → Identify available candidates
-Step 5 [PMS]     → Create initial tasks
-```
-
----
-
-## Security Design
-
-### JWT Authentication Flow
-```
-Login Request → Validate credentials → Generate JWT (24h expiry) → Return token
-↓
-Subsequent Requests → Extract Bearer token → Verify with JWT_SECRET → Attach user to req
-```
-
-### RBAC Matrix
-
-| Action | Admin | Manager | Employee |
-|--------|:-----:|:-------:|:--------:|
-| View dashboard | ✅ | ✅ | ✅ |
-| View leads/projects | ✅ | ✅ | ✅ |
-| Create/edit leads | ✅ | ✅ | ❌ |
-| Delete leads | ✅ | ❌ | ❌ |
-| Upload resumes | ✅ | ✅ | ❌ |
-| Screen candidates | ✅ | ✅ | ❌ |
-| Create projects | ✅ | ✅ | ❌ |
-| View audit logs | ✅ | ❌ | ❌ |
-| Manage users | ✅ | ❌ | ❌ |
-| Use AI agent | ✅ | ✅ | ✅ |
-
-### Field Encryption
-
-Sensitive fields are encrypted at the application layer using AES-256 (crypto-js):
-- **Lead phone numbers** – encrypted before storage, decrypted on read
-- **Encryption key** stored in `ENCRYPTION_KEY` environment variable
-
-### Audit Logging
-
-Every significant action is logged to the `AuditLog` table:
-- **Who**: userId, userRole
-- **What**: action name, module
-- **When**: timestamp
-- **Where**: IP address
-- **Why**: AI explainability text (for AI-generated actions)
-- **Details**: JSON-stringified context (with sensitive fields redacted)
-
----
-
-## Data Model (ER Diagram)
-
-```
-┌──────────┐     ┌──────────┐     ┌───────────┐
-│   User   │────<│   Lead   │     │ Candidate │
-│          │     │          │     │           │
-│ id       │     │ id       │     │ id        │
-│ email    │     │ name     │     │ name      │
-│ password │     │ company  │     │ skills[]  │
-│ name     │     │ score    │     │ score     │
-│ role     │     │ status   │     │ status    │
-│ dept     │     │ budget   │     │ jobRole   │
-└──────┬───┘     └──────────┘     └───────────┘
-       │
-       ├────────<┌──────────┐     ┌───────────┐
-       │         │ Project  │────<│   Task    │
-       │         │          │     │           │
-       │         │ name     │     │ title     │
-       │         │ budget   │     │ status    │
-       │         │ health   │     │ priority  │
-       │         │ status   │     │ dueDate   │
-       │         └──────────┘     └───────────┘
-       │
-       ├────────<┌──────────┐     ┌───────────┐
-       │         │ AuditLog │     │  Invoice  │
-       │         │          │     │           │
-       │         │ action   │     │ number    │
-       │         │ module   │     │ amount    │
-       │         │ aiGen    │     │ status    │
-       │         └──────────┘     │ dueDate   │
-       │                          └───────────┘
-       └────────<┌────────────┐
-                 │ EmailDraft │
-                 │            │
-                 │ to, subject│
-                 │ body       │
-                 │ status     │
-                 └────────────┘
-```
-
----
-
-## AI/LLM Integration
-
-### Mock Mode (Default)
-
-When `OPUS_API_KEY` is empty, the system uses intelligent mock responses:
-- **Intent Classification**: Keyword matching + regex patterns
-- **Lead Scoring**: Deterministic multi-parameter algorithm
-- **Resume Screening**: Skill matching + experience weighting
-- **Email Drafting**: Pre-built professional templates
-- **Project Analysis**: Mathematical metrics calculation
-
-### Live Mode (with API Key)
-
-When `OPUS_API_KEY` is set, the system calls Claude Opus for:
-- Enhanced intent classification with context understanding
-- More nuanced resume scoring and candidate ranking
-- Personalized email content generation
-- Detailed project risk analysis with recommendations
-
-### Anti-Gravity Integration
-
-The `anti-gravity.config.json` defines:
-- **5 Agent Nodes**: IntentClassifier, CRMAgent, HRMSAgent, PMSAgent, FinanceAgent
-- **5 Workflows**: LeadToProject, ResumeScreening, ProjectHealth, InvoiceFollowup, FullOnboarding
-- **Real-time Channels**: Server-sent events for streaming AI responses
-
----
-
-## Compliance & Explainability
-
-Every AI decision includes an `explainability` field in the audit log explaining:
-- **Why a lead scored high**: "Source: REFERRAL (25/25), Engagement: 9/10 (23/25)..."
-- **Why a candidate ranked first**: "Skills: 6/7 matched (43/50), Experience: 5 years (30/30)..."
-- **Why a project is flagged RED**: "Budget overrun: ₹21L spent of ₹18L budget (117%)"
-
-This ensures full audit compliance and transparency in AI decisions.
-
----
-
-## Tools & Dependencies
-
-| Package | Purpose |
-|---------|---------|
-| express | HTTP server framework |
-| @prisma/client | Database ORM |
-| jsonwebtoken | JWT authentication |
-| bcryptjs | Password hashing |
-| crypto-js | Field encryption |
-| winston | Structured logging |
-| nodemailer | Email sending (Ethereal for demo) |
-| pdf-parse | PDF resume parsing |
-| mammoth | DOCX resume parsing |
-| multer | File upload handling |
-| helmet | HTTP security headers |
-| next | React framework (SSR) |
-| recharts | Interactive charts |
-| tailwindcss | Utility-first CSS |
-| lucide-react | Icon library |
-| axios | HTTP client |
+Use [the setup guide](README.md#quick-start) to start from an empty test database. The [API checks](backend/test/api.test.cjs) listen on a temporary local port and close the server and Prisma client afterwards. Signing in and submitting a command create normal audit entries. Tests do not send email.

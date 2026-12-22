@@ -113,16 +113,21 @@ router.get('/project-burndown', async (req, res) => {
  */
 router.get('/revenue', async (req, res) => {
   try {
-    const invoices = await prisma.invoice.findMany({ orderBy: { createdAt: 'asc' } });
-
-    // Group by month
-    const monthlyData = {};
-    invoices.forEach(inv => {
-      const month = new Date(inv.createdAt).toLocaleString('en-IN', { month: 'short', year: 'numeric' });
-      if (!monthlyData[month]) monthlyData[month] = { month, collected: 0, due: 0 };
-      if (inv.status === 'PAID') monthlyData[month].collected += inv.amount;
-      else monthlyData[month].due += inv.amount;
+    // A seed import creates every invoice on the same day. Use the billing schedule.
+    const invoices = await prisma.invoice.findMany({
+      where: { status: { in: ['PAID', 'SENT', 'OVERDUE', 'PARTIAL'] } },
+      orderBy: { dueDate: 'asc' }
     });
+    const monthlyData = {};
+    for (const inv of invoices) {
+      const month = inv.dueDate.toLocaleString('en-IN', {
+        month: 'short', year: 'numeric', timeZone: 'UTC'
+      });
+      const group = monthlyData[month] ||= { month, collected: 0, due: 0 };
+      const paid = inv.status === 'PAID' ? inv.amount : inv.paidAmount;
+      group.collected += paid;
+      group.due += Math.max(0, inv.amount - paid);
+    }
 
     res.json({ revenue: Object.values(monthlyData) });
   } catch (err) {

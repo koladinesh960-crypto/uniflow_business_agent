@@ -11,8 +11,6 @@
  * Returns score with full explainability breakdown.
  */
 
-const logger = require('../utils/logger');
-
 // Source quality weights
 const SOURCE_SCORES = {
   REFERRAL: 25,
@@ -46,13 +44,11 @@ function scoreLeadMultiParam(lead) {
 
   const explanation = generateExplanation(lead, breakdown, totalScore);
 
-  logger.debug('Lead scored', { leadName: lead.name, totalScore, breakdown });
-
   return { totalScore, breakdown, explanation };
 }
 
 function calculateSourceScore(source) {
-  return SOURCE_SCORES[source] || SOURCE_SCORES.OTHER;
+  return Object.hasOwn(SOURCE_SCORES, source) ? SOURCE_SCORES[source] : SOURCE_SCORES.OTHER;
 }
 
 function calculateEngagementScore(engagement) {
@@ -74,10 +70,10 @@ function calculateBudgetScore(budget) {
 function calculateTimelineScore(timeline) {
   if (!timeline) return 10;
   const tl = timeline.toLowerCase();
-  if (tl.includes('immediate') || tl.includes('asap') || tl.includes('1 week') || tl.includes('urgent')) return 25;
-  if (tl.includes('1 month') || tl.includes('< 1') || tl.includes('this month')) return 22;
-  if (tl.includes('quarter') || tl.includes('q1') || tl.includes('q2') || tl.includes('3 month')) return 18;
-  if (tl.includes('6 month') || tl.includes('half')) return 12;
+  if (tl.includes('immediate') || tl.includes('asap') || /\b1 week/.test(tl) || tl.includes('urgent')) return 25;
+  if (/\b1 month/.test(tl) || /<\s*1\b/.test(tl) || tl.includes('this month')) return 22;
+  if (tl.includes('quarter') || tl.includes('q1') || tl.includes('q2') || /\b3 month/.test(tl)) return 18;
+  if (/\b6 month/.test(tl) || tl.includes('half')) return 12;
   if (tl.includes('year') || tl.includes('12 month')) return 8;
   return 10; // Default for unrecognized timelines
 }
@@ -108,4 +104,5 @@ function generateExplanation(lead, breakdown, totalScore) {
   return `${summary}\n\nBreakdown:\n• ${parts.join('\n• ')}`;
 }
 
-module.exports = { scoreLeadMultiParam };
+// The static portfolio demo also loads this file as a browser script.
+if (typeof module !== 'undefined') module.exports = { scoreLeadMultiParam };

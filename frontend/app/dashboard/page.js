@@ -43,6 +43,16 @@ export default function DashboardPage() {
     );
   }
 
+  if (!data) {
+    return (
+      <div role="alert" className="glass-card p-6">
+        <h1 className="text-xl font-semibold">Dashboard unavailable</h1>
+        <p className="my-3">Check that the API is running, then try again.</p>
+        <button className="btn-primary" onClick={() => window.location.reload()}>Retry</button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>

@@ -7,15 +7,24 @@
     "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:backend": "cd backend && npm run dev",
     "dev:frontend": "cd frontend && npm run dev",
-    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install",
-    "setup": "cd backend && npx prisma generate && npx prisma db push && npm run seed",
+    "install:all": "npm ci && npm ci --prefix backend && npm ci --prefix frontend",
+    "setup": "node backend/prisma/setup.js",
     "seed": "cd backend && npm run seed",
-    "build": "cd frontend && npm run build"
+    "build": "cd frontend && npm run build",
+    "test": "node --test backend/test/leadScorer.test.cjs",
+    "test:api": "node --test backend/test/api.test.cjs",
+    "demo": "node demo/example.js"
   },
   "devDependencies": {
     "concurrently": "^9.0.1"
   },
-  "keywords": ["ai-agent", "crm", "hrms", "pms", "business-automation"],
+  "keywords": [
+    "ai-agent",
+    "crm",
+    "hrms",
+    "pms",
+    "business-automation"
+  ],
   "author": "UniFlow Team",
   "license": "MIT"
 }

@@ -1,7 +1,7 @@
 // ============================================
 // Prisma Schema – UniFlow Business Automation Agent
 // Models: User, Lead, Candidate, Project, Task, Invoice, AuditLog, EmailDraft
-// SQLite version (no enums – uses String with defaults)
+// Default SQLite schema. Setup also supports a PostgreSQL URL.
 // ============================================
 
 generator client {
